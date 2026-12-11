@@ -56,11 +56,41 @@ dotnet publish -c Release --self-contained true -p:EnableCompressionInSingleFile
 
 ## Estrutura do projeto
 
-O código é dividido em um núcleo de lógica pura e uma interface WinForms fina:
+Antes, o programa inteiro vivia em um único arquivo. Depois da reestruturação, a lógica ficou num núcleo testável e a interface WinForms ficou fina. O comportamento não mudou.
 
-- `Program.cs` e `Interface/` — interface WinForms no estilo Windows 98 (controles desenhados, janelas e eventos). Só apresentação: não lê XML nem calcula totais.
-- `src/SomaXml98.Nucleo/` — biblioteca `net8.0`, sem dependência de Windows: modelos (`NotaXml`, `PastaResultado`, `ColunaXml`, `Config`), leitura da NF-e (`LeitorNota`, `LeitorXml`), soma e desduplicação (`ServicoSoma`, `Totais`), filtro por emitente (`FiltroEmissor`), sugestões de colunas e persistência do `config.json` (`ArmazenamentoConfig`).
-- `tests/SomaXml98.Nucleo.Testes/` — testes de unidade xUnit do núcleo.
+### Antes
+
+```
+Program.cs            # ~3.319 linhas: entrada, modelos, leitura de XML,
+                      # soma, config e interface, tudo misturado
+SomaXml98.csproj
+somaxml98.ico
+README.md
+LICENSE
+.gitignore
+```
+
+### Depois
+
+```
+Program.cs            # 16 linhas: só o ponto de entrada
+SomaXml98.csproj      # app WinForms (net8.0-windows)
+somaxml98.ico
+README.md
+LICENSE
+.gitignore
+src/SomaXml98.Nucleo/              # biblioteca net8.0, sem dependência de Windows
+  Modelos.cs / Config.cs / Info.cs
+  LeitorNota.cs / LeitorXml.cs
+  ServicoSoma.cs / Totais.cs
+  FiltroEmissor.cs / Sugestoes.cs / Caminhos.cs
+  Arquivos.cs / ArmazenamentoConfig.cs / Cultura.cs
+Interface/                         # WinForms, só apresentação
+  Janelas/                         # MainForm, OpcoesForm, SobreForm...
+  Controles/                       # barra de título, abas, divisor...
+  Visual/                          # bevel, cores, ícones
+tests/SomaXml98.Nucleo.Testes/     # testes de unidade xUnit do núcleo
+```
 
 Para rodar os testes:
 
@@ -69,6 +99,16 @@ dotnet test tests/SomaXml98.Nucleo.Testes/SomaXml98.Nucleo.Testes.csproj
 ```
 
 O núcleo e os testes compilam e rodam também no Linux; a interface compila com `EnableWindowsTargeting`, mas só executa no Windows.
+
+### Por quê
+
+- **Um arquivo só não escala.** Com ~3.319 linhas misturando entrada, modelos, XML, soma, config e desenho de tela, qualquer mudança tocava o mesmo arquivo e nada podia ser testado isolado.
+- **A lógica não precisa do Windows.** Ler NF-e, somar `vPag` e filtrar por emitente são regras puras. No núcleo `net8.0` elas compilam e rodam no Linux e podem ser testadas sem abrir nenhuma janela.
+- **A interface ficou fina de propósito.** `Interface/` só apresenta e reage a eventos. Se a regra de soma muda, muda o núcleo, não a janela. O visual Windows 98 não mudou.
+- **Testes para travar o comportamento.** São 43 testes xUnit cobrindo leitura de `vPag`, totais por pasta e geral, desduplicação entre pastas aninhadas, filtro por emitente, config e migração do formato antigo. A reestruturação não mudou nenhum resultado: os testes existem para garantir isso.
+- **Nada de funcionalidade nova (YAGNI).** A mudança foi só de organização: mesmos cálculos, mesmos textos, mesma versão 2.2.3, mesmo `.exe` único. Nada foi acrescentado ao que o programa faz.
+- **`EnableWindowsTargeting` na interface.** Permite compilar o projeto Windows no Linux sem mudar nada no Windows.
+- **`RollForward` nos testes.** O box de build tem o .NET 10 e os testes miram `net8.0`; sem isso eles não rodariam lá.
 
 ## Onde ficam as configurações
 
