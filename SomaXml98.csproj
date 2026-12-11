@@ -5,6 +5,8 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
+    <!-- Permite compilar o projeto Windows no Linux; no Windows não muda nada -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>somaxml98</AssemblyName>
@@ -22,5 +24,11 @@
     <DebugSymbols>false</DebugSymbols>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- A lógica pura fica na biblioteca; este projeto é só a interface WinForms -->
+    <Compile Remove="src/**;tests/**" />
+    <ProjectReference Include="src/SomaXml98.Nucleo/SomaXml98.Nucleo.csproj" />
+  </ItemGroup>
 
 </Project>

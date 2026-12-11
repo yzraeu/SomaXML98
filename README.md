@@ -54,6 +54,22 @@ Para gerar um `.exe` que funciona em qualquer Windows, sem instalar o .NET:
 dotnet publish -c Release --self-contained true -p:EnableCompressionInSingleFile=true
 ```
 
+## Estrutura do projeto
+
+O código é dividido em um núcleo de lógica pura e uma interface WinForms fina:
+
+- `Program.cs` e `Interface/` — interface WinForms no estilo Windows 98 (controles desenhados, janelas e eventos). Só apresentação: não lê XML nem calcula totais.
+- `src/SomaXml98.Nucleo/` — biblioteca `net8.0`, sem dependência de Windows: modelos (`NotaXml`, `PastaResultado`, `ColunaXml`, `Config`), leitura da NF-e (`LeitorNota`, `LeitorXml`), soma e desduplicação (`ServicoSoma`, `Totais`), filtro por emitente (`FiltroEmissor`), sugestões de colunas e persistência do `config.json` (`ArmazenamentoConfig`).
+- `tests/SomaXml98.Nucleo.Testes/` — testes de unidade xUnit do núcleo.
+
+Para rodar os testes:
+
+```
+dotnet test tests/SomaXml98.Nucleo.Testes/SomaXml98.Nucleo.Testes.csproj
+```
+
+O núcleo e os testes compilam e rodam também no Linux; a interface compila com `EnableWindowsTargeting`, mas só executa no Windows.
+
 ## Onde ficam as configurações
 
 Em `%AppData%\SomaXml98\config.json`. Para voltar ao padrão, use **Opções > Restaurar padrão** ou apague esse arquivo.
